@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: vyora
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: JAMENDO_CLIENT_ID
+        sync: false

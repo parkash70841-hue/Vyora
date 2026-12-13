@@ -1,25 +1,28 @@
-# VYORA
-A mobile-first music discovery PWA designed for Cloudflare Pages.
+# VYORA — Render edition
 
-## Music sources
-- **YouTube:** search through the YouTube Data API and play only in the official visible embedded player. VYORA does not provide background playback for YouTube.
-- **Independent catalogue:** Jamendo API tracks use an HTML audio element and Media Session controls. Background playback may work while Android/browser permits it; a PWA cannot guarantee playback if the OS suspends the browser. Respect each track's Creative Commons licence and attribution requirements.
+This is the complete VYORA project adapted from the previously supplied Cloudflare project for a single Render Node.js Web Service.
 
-Jamendo API terms currently state free API use is for non-commercial applications. Commercial use requires a separate agreement. See https://devportal.jamendo.com/api_terms_of_use.
+## Render setup
 
-## Deploy on Cloudflare Pages (mobile-friendly)
-1. Upload the contents of this folder to a GitHub repository (keep the `functions` folder at the repository root).
-2. In Cloudflare Dashboard, Workers & Pages → Create → Pages → Connect to Git.
-3. Select the repository. Framework preset: **None**. Build command: leave blank. Build output directory: `/` (or `.` if the dashboard requires a relative path).
-4. In Pages project → Settings → Variables and Secrets, add:
-   - `YOUTUBE_API_KEY` (secret)
-   - `JAMENDO_CLIENT_ID` (secret; create an app at https://devportal.jamendo.com/)
-5. Redeploy after adding secrets.
-6. Open the deployed `pages.dev` URL in Chrome on Android → menu → **Add to Home screen** or **Install app**.
+Create a **New → Web Service** and connect this GitHub repository (or upload these files to a repository).
+
+- Runtime: Node
+- Build command: `npm install`
+- Start command: `npm start`
+- Health check path: `/`
+
+Add these environment variables in Render → Environment:
+
+- `YOUTUBE_API_KEY` — YouTube Data API key
+- `JAMENDO_CLIENT_ID` — Jamendo API client ID
+
+Do not put API keys in source files or GitHub. Save the variables and redeploy.
+
+The app serves the static PWA and the `/api/search` endpoint from the same Node server. Existing local favourites, playlists and history remain browser-local.
 
 ## Notes
-- No login or cloud account is used. Favourites, playlists and history are stored in this browser's localStorage. Use Export backup before clearing browser data or changing devices.
-- Search APIs require credentials and have quotas/rate limits. Do not publish API secrets in frontend files or GitHub.
-- The service worker caches only the app shell; it does not cache music streams or YouTube media.
-- Google Fonts are loaded from Google Fonts when online; the app uses fallback fonts if unavailable.
-- This is an initial build. Test both providers and verify Jamendo API access/track metadata and each track's current licence before wider distribution.
+
+- YouTube uses the official embedded player and does not provide background playback in VYORA.
+- Jamendo playback uses the track's supplied audio URL. Playback in the background depends on Android/browser behaviour. Check each track's licence and attribution requirements.
+- Jamendo's free API terms may restrict free use to non-commercial applications; verify the current terms before commercial use.
+- Render's free web services may spin down after inactivity and take time to wake.

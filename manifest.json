@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "VYORA — Music, your way",
+  "short_name": "VYORA",
+  "description": "Discover music, build your library and listen your way.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#090a12",
+  "theme_color": "#090a12",
+  "icons": [
+    {"src":"/assets/icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
+    {"src":"/assets/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

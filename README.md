@@ -14,7 +14,7 @@ Create a **New → Web Service** and connect this GitHub repository (or upload t
 Add these environment variables in Render → Environment:
 
 - `YOUTUBE_API_KEY` — YouTube Data API key
-- `JAMENDO_CLIENT_ID` — Jamendo API client ID
+- Audius public discovery API — no API key required for this integration
 
 Do not put API keys in source files or GitHub. Save the variables and redeploy.
 
@@ -23,6 +23,6 @@ The app serves the static PWA and the `/api/search` endpoint from the same Node 
 ## Notes
 
 - YouTube uses the official embedded player and does not provide background playback in VYORA.
-- Jamendo playback uses the track's supplied audio URL. Playback in the background depends on Android/browser behaviour. Check each track's licence and attribution requirements.
-- Jamendo's free API terms may restrict free use to non-commercial applications; verify the current terms before commercial use.
+- Audius playback uses the track's supplied audio URL. Playback in the background depends on Android/browser behaviour. Check each track's licence and attribution requirements.
+- Audius's free API terms may restrict free use to non-commercial applications; verify the current terms before commercial use.
 - Render's free web services may spin down after inactivity and take time to wake.

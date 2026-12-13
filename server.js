@@ -34,10 +34,6 @@ function sendJson(res, status, body) {
 }
 
 async function searchMusic(url, res) {
-  if (process.env.NODE_ENV === "production" && !process.env.YOUTUBE_API_KEY && !process.env.JAMENDO_CLIENT_ID) {
-    // Individual source-specific checks below return clearer errors.
-  }
-
   const source = url.searchParams.get("source");
   const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
 
@@ -46,83 +42,54 @@ async function searchMusic(url, res) {
   try {
     if (source === "youtube") {
       const key = process.env.YOUTUBE_API_KEY;
-      if (!key) return sendJson(res, 503, { error: "YOUTUBE_API_KEY environment variable is missing." });
+      if (!key) return sendJson(res, 503, { error: "YOUTUBE_API_KEY environment variable is missing in Render." });
 
       const api = new URL("https://www.googleapis.com/youtube/v3/search");
       api.search = new URLSearchParams({
-        part: "snippet",
-        type: "video",
-        videoEmbeddable: "true",
-        maxResults: "18",
-        q,
-        key
+        part: "snippet", type: "video", videoEmbeddable: "true",
+        maxResults: "18", q, key
       });
-
       const response = await fetch(api);
       const data = await response.json();
-
-      if (!response.ok) {
-        return sendJson(res, response.status, {
-          error: data.error?.message || "YouTube search failed."
-        });
-      }
-
+      if (!response.ok) return sendJson(res, response.status, {
+        error: data.error?.message || "YouTube search failed."
+      });
       const results = (data.items || []).map((v) => ({
-        id: v.id.videoId,
-        source: "youtube",
-        title: v.snippet.title,
+        id: v.id.videoId, source: "youtube", title: v.snippet.title,
         artist: v.snippet.channelTitle,
-        image: v.snippet.thumbnails?.medium?.url ||
-          v.snippet.thumbnails?.default?.url || ""
+        image: v.snippet.thumbnails?.medium?.url || v.snippet.thumbnails?.default?.url || ""
       }));
-
       return sendJson(res, 200, { results });
     }
 
-    if (source === "jamendo") {
-      const clientId = process.env.JAMENDO_CLIENT_ID;
-      if (!clientId) return sendJson(res, 503, { error: "JAMENDO_CLIENT_ID environment variable is missing." });
-
-      const api = new URL("https://api.jamendo.com/v3.0/tracks/");
-      api.search = new URLSearchParams({
-        client_id: clientId,
-        format: "json",
-        limit: "18",
-        search: q,
-        audioformat: "mp32",
-        include: "licenses"
-      });
-
-      const response = await fetch(api);
+    if (source === "audius") {
+      // Audius public discovery endpoint: no developer API key required for this use.
+      const api = new URL("https://discoveryprovider.audius.co/v1/tracks/search");
+      api.search = new URLSearchParams({ query: q, limit: "18", app_name: "VYORA" });
+      const response = await fetch(api, { headers: { Accept: "application/json" } });
       const data = await response.json();
-
-      if (!response.ok || data.headers?.status === "failed") {
-        return sendJson(res, 502, {
-          error: data.headers?.error_message || "Independent music search failed."
-        });
+      if (!response.ok || !Array.isArray(data.data)) {
+        return sendJson(res, 502, { error: "Audius search is temporarily unavailable. Please try again." });
       }
-
-      const results = (data.results || [])
-        .filter((track) => track.audio)
+      const results = data.data
+        .filter((track) => track.is_available !== false && track.is_streamable === true && track.stream?.url)
         .map((track) => ({
-          id: String(track.id),
-          source: "jamendo",
-          title: track.name,
-          artist: track.artist_name,
-          image: track.album_image || track.image || "",
-          audio: track.audio,
-          url: track.shareurl,
-          license: track.license_ccurl
-            ? "Creative Commons — check track licence"
-            : "Licence details on creator page"
+          id: String(track.id || track.track_id), source: "audius",
+          title: track.title || "Untitled track",
+          artist: track.user?.name || track.user?.handle || "Unknown artist",
+          image: track.artwork?.["480x480"] || track.artwork?.["150x150"] || "",
+          audio: track.stream.url,
+          duration: Number(track.duration) || 0,
+          license: track.license || "Licence not specified",
+          url: track.permalink ? `https://audius.co${track.permalink}` : "https://audius.co"
         }));
-
       return sendJson(res, 200, { results });
     }
 
     return sendJson(res, 400, { error: "Unknown music source." });
-  } catch {
-    return sendJson(res, 502, { error: "Music search is temporarily unavailable." });
+  } catch (error) {
+    console.error("Music search error:", error?.message || error);
+    return sendJson(res, 502, { error: "Music search is temporarily unavailable. Please try again." });
   }
 }
 
